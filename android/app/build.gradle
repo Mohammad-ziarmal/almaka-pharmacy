@@ -74,13 +74,22 @@ android {
             // Permanent release keystore only — never fall back to a
             // debug key (each CI runner would generate a different one
             // and updates would not install over the old version).
-            if (keystoreProperties.getProperty("storeFile") == null) {
+            // The throw is scoped to release tasks so configuration-only
+            // runs (e.g. `gradle wrapper`, before key.properties is
+            // written by CI) still evaluate.
+            def releaseTask = gradle.startParameter.taskNames.any {
+                it.toLowerCase().contains("release")
+            }
+            if (releaseTask &&
+                    keystoreProperties.getProperty("storeFile") == null) {
                 throw new GradleException(
                     "Release signing keystore is not configured " +
                     "(android/key.properties missing). Refusing to " +
                     "build a debug-signed release APK.")
             }
-            signingConfig = signingConfigs.release
+            if (keystoreProperties.getProperty("storeFile") != null) {
+                signingConfig = signingConfigs.release
+            }
         }
     }
 }
